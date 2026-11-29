@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Explorador de Paisajes 🌍</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body {
+    font-family:'Comic Sans MS','Chalkboard SE','Segoe UI',sans-serif;
+    background:linear-gradient(180deg,#4fc3f7 0%,#b3e5fc 45%,#c8e6c9 100%);
+    min-height:100vh; display:flex; justify-content:center; padding:12px;
+    color:#1a3c5e; user-select:none;
+  }
+  #app { width:100%; max-width:620px; }
+  .card {
+    background:#ffffff; border-radius:24px; padding:22px 18px;
+    box-shadow:0 8px 24px rgba(0,60,100,.25); text-align:center;
+  }
+  .hidden { display:none !important; }
+
+  h1 { font-size:1.7em; margin:8px 0; }
+  h2 { font-size:1.25em; margin-bottom:14px; line-height:1.35; }
+  .sub { color:#5a7a95; font-size:1em; margin-bottom:18px; }
+  .big-emoji { font-size:4em; margin:10px 0; }
+
+  .btn {
+    display:block; width:100%; border:none; border-radius:16px;
+    padding:16px 14px; margin:10px 0; font-family:inherit;
+    font-size:1.1em; font-weight:bold; color:#fff; cursor:pointer;
+    background:linear-gradient(180deg,#42a5f5,#1e88e5);
+    box-shadow:0 4px 0 #1565c0; transition:transform .08s;
+  }
+  .btn:active { transform:translateY(3px); box-shadow:0 1px 0 #1565c0; }
+  .btn.green  { background:linear-gradient(180deg,#66bb6a,#43a047); box-shadow:0 4px 0 #2e7d32; }
+  .btn.orange { background:linear-gradient(180deg,#ffa726,#fb8c00); box-shadow:0 4px 0 #ef6c00; }
+  .btn .letra {
+    display:inline-block; background:rgba(255,255,255,.25); border-radius:8px;
+    padding:2px 10px; margin-right:8px;
+  }
+
+  .opt { color:#123a5c; background:#e3f2fd; box-shadow:0 4px 0 #90caf9; font-weight:normal; text-align:left; }
+  .opt.correct { background:#c8e6c9 !important; box-shadow:0 4px 0 #66bb6a !important; border:3px solid #43a047; }
+  .opt.wrong   { background:#ffcdd2 !important; box-shadow:0 4px 0 #e57373 !important; border:3px solid #e53935; }
+  .opt.dim     { opacity:.45; pointer-events:none; }
+
+  #hud {
+    display:flex; justify-content:space-between; align-items:center;
+    background:#fff; border-radius:16px; padding:8px 14px; margin-bottom:10px;
+    font-weight:bold; box-shadow:0 4px 12px rgba(0,60,100,.2); font-size:1.05em;
+  }
+  #track { position:relative; height:26px; background:#fff; border-radius:13px;
+    margin:0 4px 14px; box-shadow:0 4px 12px rgba(0,60,100,.2); }
+  #trackbar { height:100%; width:0%; border-radius:13px;
+    background:linear-gradient(90deg,#66bb6a,#43a047); transition:width .4s; }
+  .mile { position:absolute; top:-7px; font-size:1.2em; transform:translateX(-50%); }
+
+  #feedback { border-radius:16px; padding:14px; margin-top:12px; font-size:1.02em; line-height:1.4; }
+  #feedback.ok  { background:#e8f5e9; border:3px solid #66bb6a; }
+  #feedback.bad { background:#fff3e0; border:3px solid #ffb74d; }
+  #feedback .title { font-size:1.25em; font-weight:bold; margin-bottom:6px; }
+  #feedback .title.ok  { color:#2e7d32; }
+  #feedback .title.bad { color:#e65100; }
+
+  .chipzone { min-height:58px; background:#f1f8ff; border:3px dashed #90caf9;
+    border-radius:14px; padding:8px; margin-bottom:12px;
+    display:flex; flex-wrap:wrap; gap:8px; justify-content:center; }
+  .chips { display:flex; flex-wrap:wrap; gap:10px; justify-content:center; }
+  .chip {
+    background:#ffe0b2; border:3px solid #ffb74d; border-radius:12px;
+    padding:12px 14px; font-size:1.05em; font-weight:bold; cursor:pointer; color:#5d4037;
+  }
+  .chip:active { transform:scale(.95); }
+  .chip.placed { opacity:.25; pointer-events:none; }
+
+  .matchwrap { display:flex; gap:10px; }
+  .mcol { flex:1; display:flex; flex-direction:column; gap:10px; }
+  .mtile {
+    background:#ede7f6; border:3px solid #b39ddb; border-radius:12px;
+    padding:12px 8px; font-size:.98em; cursor:pointer; min-height:56px;
+    display:flex; align-items:center; justify-content:center; text-align:center; color:#4527a0;
+  }
+  .mtile.sel { background:#fff9c4; border-color:#fbc02d; }
+  .mtile.done { background:#c8e6c9; border-color:#66bb6a; color:#1b5e20; pointer-events:none; }
+  .mtile.shake { background:#ffcdd2; border-color:#e53935; }
+
+  .medal { font-size:5em; margin:8px 0; }
+  .scorebig { font-size:2.2em; font-weight:bold; color:#1565c0; margin:8px 0; }
+  #mute { position:fixed; top:8px; right:8px; font-size:1.5em; background:#fff;
+    border-radius:50%; width:44px; height:44px; border:none; box-shadow:0 3px 8px rgba(0,0,0,.25); cursor:pointer; z-index:9; }
+  .mini { font-size:.9em; color:#78909c; margin-top:14px; }
+</style>
+</head>
+<body>
+<button id="mute">🔊</button>
+<div id="app">
+
+  <div id="start" class="card">
+    <div class="big-emoji">🧭🌍</div>
+    <h1>Explorador de Paisajes</h1>
+    <p class="sub">Conocimiento del Medio · 3º de Primaria<br>Montañas ⛰️ Llanuras 🌾 Costas 🏖️ Rocas y minerales ⛏️</p>
+    <p style="margin-bottom:16px; line-height:1.5">Responde preguntas y viaja desde casa hasta la meta.<br>
+    ¡Cuantos aciertos seguidos, más puntos ganas! 🔥</p>
+    <button class="btn green" id="btnStart">▶️ ¡Jugar!</button>
+    <p class="mini" id="best"></p>
+  </div>
+
+  <div id="game" class="hidden">
+    <div id="hud"><span>🏆 <span id="score">0</span></span><span id="streak">🔥 x0</span><span id="counter">1/20</span></div>
+    <div id="track"><div id="trackbar"></div>
+      <span class="mile" style="left:0%">🏠</span><span class="mile" style="left:25%">⛰️</span>
+      <span class="mile" style="left:50%">🌾</span><span class="mile" style="left:75%">🏖️</span>
+      <span class="mile" style="left:100%">🏁</span>
+    </div>
+    <div class="card">
+      <h2 id="question"></h2>
+      <div id="answers"></div>
+      <div id="feedback" class="hidden"></div>
+      <button class="btn hidden" id="btnNext">Siguiente ➜</button>
+    </div>
+  </div>
+
+  <div id="end" class="card hidden">
+    <div class="medal" id="medal"></div>
+    <h1 id="endTitle"></h1>
+    <div class="scorebig" id="endScore"></div>
+    <p id="endDetail" style="line-height:1.6"></p>
+    <button class="btn green" id="btnAgain">🔁 Jugar otra vez</button>
+    <p class="mini">Repasa las respuestas que fallaste en tu libro. ¡La próxima vez lo harás mejor! 💪</p>
+  </div>
+
+</div>
+
+<script>
+/* ============ BANCO DE PREGUNTAS ============ */
+const BANK = [
+  // ---- Opción múltiple ----
+  {t:'mc', q:'¿Qué color se ve SOBRE TODO en la superficie de la Tierra?', opts:['Azul 💧','Marrón 🟤','Verde 🟢','Blanco ⚪'], a:0,
+   ex:'El azul es el agua de los océanos y mares, que cubre gran parte de la Tierra.'},
+  {t:'mc', q:'¿A qué corresponde el color VERDE en la superficie de la Tierra?', opts:['A las rocas','A la vegetación','Al agua','A las ciudades'], a:1,
+   ex:'El verde corresponde a la vegetación, y el marrón a las rocas de los continentes e islas.'},
+  {t:'mc', q:'¿Qué es el paisaje?', opts:['Un dibujo del terreno','El aspecto que tiene una amplia extensión de terreno','Solo las montañas','El agua de los mares'], a:1,
+   ex:'El paisaje es el aspecto que tiene una amplia extensión de terreno.'},
+  {t:'mc', q:'¿Cuál de estos elementos del paisaje han CONSTRUIDO las personas?', opts:['El relieve','Un río','Un puente 🌉','La vegetación'], a:2,
+   ex:'Los puentes, los huertos y las ciudades son elementos construidos por las personas.'},
+  {t:'mc', q:'Los paisajes con elementos naturales muy valiosos se declaran…', opts:['Ciudades','Parques nacionales o naturales','Carreteras','Yacimientos'], a:1,
+   ex:'Así los protegemos. Por ejemplo, el Parque Nacional de Doñana, en Huelva.'},
+  {t:'mc', q:'Varias montañas juntas forman…', opts:['Un valle','Una sierra','Un cerro','Un cabo'], a:1,
+   ex:'Varias montañas juntas forman sierras, y varias sierras unidas, una cordillera.'},
+  {t:'mc', q:'Varias sierras unidas forman…', opts:['Una cordillera','Un valle','Una meseta','Una playa'], a:0,
+   ex:'Varias sierras unidas forman una cordillera.'},
+  {t:'mc', q:'¿Cómo son los valles?', opts:['Terrenos elevados y en cuesta','Terrenos llanos y hundidos entre montañas','Salientes de tierra en el mar','Rocas muy duras'], a:1,
+   ex:'Los valles son terrenos llanos y hundidos entre montañas, y suelen estar recorridos por ríos.'},
+  {t:'mc', q:'¿Por qué hay tantas ciudades en las llanuras?', opts:['Porque nieva menos','Porque es más fácil construir en terrenos planos','Porque hay más rocas','Porque están junto al mar'], a:1,
+   ex:'Es más fácil construir en los terrenos planos: carreteras rectas, vías del tren y aeropuertos.'},
+  {t:'mc', q:'Un terreno llano situado a bastante altura se llama…', opts:['Depresión','Cerro','Meseta','Valle'], a:2,
+   ex:'Las mesetas son terrenos llanos pero situados a bastante altura.'},
+  {t:'mc', q:'Si las montañas llegan hasta el mar y forman acantilados, la costa se llama…', opts:['Costa baja','Costa alta','Bahía','Cabo'], a:1,
+   ex:'Costa alta si hay acantilados; costa baja si hay playas de arena o de cantos.'},
+  {t:'mc', q:'Varias islas cercanas entre sí forman…', opts:['Una península','Un golfo','Un istmo','Un archipiélago'], a:3,
+   ex:'Varias islas cercanas forman un archipiélago.'},
+  {t:'mc', q:'La península está rodeada de agua por todas partes menos por una parte que se llama…', opts:['Isla','Istmo','Cabo','Punta'], a:1,
+   ex:'La parte que une la península con la tierra se llama istmo.'},
+  {t:'mc', q:'Las rocas están formadas por…', opts:['Minerales','Agua','Arena','Plantas'], a:0,
+   ex:'Las rocas están formadas por minerales, como el hierro, el yeso, la sal o el diamante.'},
+  {t:'mc', q:'¿Cómo se llaman los lugares donde se extraen rocas y minerales?', opts:['Valles','Yacimientos','Archipiélagos','Sierras'], a:1,
+   ex:'Los lugares donde se extraen rocas y minerales se llaman yacimientos.'},
+  {t:'mc', q:'Las rocas que están a poca profundidad se extraen en…', opts:['Minas','Canteras','Túneles','Puertos'], a:1,
+   ex:'A poca profundidad se extraen en canteras; para los minerales del interior se excavan minas.'},
+  {t:'mc', q:'¿Para qué se usa el carbón?', opts:['Para fabricar joyas','Como combustible para obtener calor','Para hacer plásticos','Para construir suelos'], a:1,
+   ex:'El carbón se usa como combustible: se quema para obtener calor.'},
+  {t:'mc', q:'¿Cuál de estas rocas es DURA y resistente?', opts:['La arenisca','La arcilla','La pizarra','El granito'], a:3,
+   ex:'El granito, el mármol y el basalto son duras y resistentes.'},
+  {t:'mc', q:'En la montaña, las carreteras suelen ser…', opts:['Muy rectas','Anchuras y rápidas','Estrechas y con curvas','De tren solamente'], a:2,
+   ex:'Son estrechas y con curvas, y a veces se construyen túneles para atravesar las montañas.'},
+  {t:'mc', q:'¿Qué trabajo es típico en los PUEBLOS de las llanuras?', opts:['La agricultura 🌾','La minería','El esquí','La navegación'], a:0,
+   ex:'En los pueblos de llanura mucha gente trabaja en la agricultura: los cultivos crecen bien en terrenos llanos.'},
+
+  // ---- Verdadero / Falso ----
+  {t:'tf', q:'El color MARRÓN de la superficie de la Tierra corresponde a las rocas de los continentes.', a:true,
+   ex:'El marrón son las rocas de los continentes e islas, y el verde su vegetación.'},
+  {t:'tf', q:'La vegetación son las plantas naturales que crecen en el terreno.', a:true,
+   ex:'Así es: la vegetación es uno de los elementos naturales del paisaje, junto al relieve y las aguas.'},
+  {t:'tf', q:'En la montaña nieva en VERANO.', a:false,
+   ex:'En la montaña hace frío y nieva en INVIERNO.'},
+  {t:'tf', q:'Para atravesar las montañas a veces se construyen túneles.', a:true,
+   ex:'Sí, los túneles atraviesan las montañas por dentro.'},
+  {t:'tf', q:'En la llanura, las carreteras y las vías del tren tienen MUCHAS CURVAS.', a:false,
+   ex:'En la llanura son bastante RECTAS, porque el terreno es plano.'},
+  {t:'tf', q:'Los valles suelen estar recorridos por ríos.', a:true,
+   ex:'Sí, los valles son terrenos hundidos entre montañas y por ellos suelen pasar ríos.'},
+  {t:'tf', q:'Antes, en la costa, muchas personas se dedicaban a la pesca.', a:true,
+   ex:'Sí. Hoy la mayoría trabaja en la industria y los servicios, sobre todo en el turismo.'},
+  {t:'tf', q:'El diamante es una roca.', a:false,
+   ex:'El diamante es un MINERAL. El hierro, el yeso y la sal también son minerales.'},
+  {t:'tf', q:'Un cerro es una elevación de poca altura con la cima plana.', a:true,
+   ex:'Así son los cerros, y se encuentran en las llanuras.'},
+  {t:'tf', q:'La mayoría de las personas de las CIUDADES trabaja en la agricultura.', a:false,
+   ex:'En las ciudades la mayoría trabaja en transportes, fábricas, oficinas, comercios y hospitales.'},
+
+  // ---- Caza del intruso ----
+  {t:'intruso', q:'Uno de estos elementos NO es natural del paisaje. ¿Cuál es el intruso?', items:['El relieve','La vegetación','Las aguas','Los puentes 🌉'], a:3,
+   ex:'Los puentes los han construido las personas; el relieve, la vegetación y las aguas son naturales.'},
+  {t:'intruso', q:'Hay una roca BLANDA escondida. ¿Cuál es el intruso?', items:['Granito','Mármol','Arcilla','Basalto'], a:2,
+   ex:'La arcilla es blanda y frágil; el granito, el mármol y el basalto son duras.'},
+  {t:'intruso', q:'Uno de estos NO es un mineral. ¿Cuál es el intruso?', items:['Hierro','Yeso','Granito','Sal'], a:2,
+   ex:'El granito es una roca. El hierro, el yeso y la sal son minerales.'},
+  {t:'intruso', q:'Uno de estos no es una forma del relieve de COSTA. ¿Cuál es el intruso?', items:['Cabo','Golfo','Ladera','Isla'], a:2,
+   ex:'La ladera es parte de una montaña. Cabo, golfo e isla son formas de la costa.'},
+  {t:'intruso', q:'Uno de estos no es del relieve de LLANURA. ¿Cuál es el intruso?', items:['Meseta','Depresión','Cerro','Península'], a:3,
+   ex:'La península es del relieve de costa. Mesetas, depresiones y cerros están en las llanuras.'},
+  {t:'intruso', q:'Uno de estos no pertenece al paisaje de MONTAÑA. ¿Cuál es el intruso?', items:['Sierra','Cordillera','Valle','Playa 🏖️'], a:3,
+   ex:'La playa es del paisaje de costa.'},
+
+  // ---- Ordenar ----
+  {t:'order', q:'Ordena las partes de la montaña de la MÁS ALTA a la MÁS BAJA.', items:['Cima','Falda','Pie'],
+   ex:'La cima es la parte más alta, la falda son las laderas y el pie la parte más baja.'},
+  {t:'order', q:'Ordena de MENOR a MAYOR (de 1 sola montaña al conjunto más grande).', items:['Montaña','Sierra','Cordillera'],
+   ex:'Varias montañas forman una sierra, y varias sierras unidas forman una cordillera.'},
+  {t:'order', q:'Ordena estos terrenos del MÁS HUNDIDO al que está a MÁS ALTURA.', items:['Depresión','Llanura','Meseta'],
+   ex:'La depresión está hundida, la llanura es un terreno plano y la meseta está a bastante altura.'},
+
+  // ---- Emparejar ----
+  {t:'match', q:'Empareja cada elemento del paisaje con su descripción.',
+   pairs:[['Relieve','Las formas del terreno'],['Vegetación','Las plantas naturales'],['Aguas','Ríos, mares y lagos'],['Las personas','Puentes y ciudades']],
+   ex:'Relieve, vegetación y aguas son elementos naturales; los puentes y las ciudades los construyen las personas.'},
+  {t:'match', q:'Empareja cada roca o mineral con su uso.',
+   pairs:[['El carbón','Combustible para dar calor'],['El petróleo','Plásticos y pinturas'],['El mármol','Suelos de edificios'],['El oro y la plata','Fabricar joyas']],
+   ex:'Usamos rocas y minerales para construir, como combustible, en la industria y para fabricar joyas.'},
+  {t:'match', q:'Empareja cada forma de la costa con su definición.',
+   pairs:[['El cabo','Saliente de tierra en el mar'],['El golfo','Entrada grande del mar'],['La isla','Tierra rodeada de mar por todas partes'],['La península','Unida a la tierra por un istmo']],
+   ex:'Las puntas son salientes pequeños y las bahías entradas pequeñas.'},
+  {t:'match', q:'Empareja cada roca o mineral con su propiedad.',
+   pairs:[['Granito y mármol','Rocas duras'],['Arenisca y arcilla','Rocas blandas'],['Hierro y sal','Son minerales'],['El diamante','Un mineral muy duro']],
+   ex:'Las rocas duras resisten más; las blandas se rompen con más facilidad.'}
+];
+
+/* ============ ESTADO ============ */
+const $ = id => document.getElementById(id);
+const TOTAL = 20, PUNTOS = 100, BONUS = 20;
+let game = null, selectedLeft = null, matchErrors = 0;
+
+function shuffle(arr){ const a = arr.slice(); for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+
+function buildRound(){
+  const byType = t => shuffle(BANK.filter(q => q.t === t));
+  const round = [
+    ...byType('mc').slice(0,8),
+    ...byType('tf').slice(0,4),
+    ...byType('intruso').slice(0,3),
+    ...byType('order').slice(0,2),
+    ...byType('match').slice(0,3)
+  ];
+  return shuffle(round);
+}
+
+/* ============ SONIDO ============ */
+let audioCtx = null, muted = false;
+function tone(freq, dur, delay, type){
+  if (muted) return;
+  try {
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = type || 'sine'; o.frequency.value = freq;
+    g.gain.setValueAtTime(.18, audioCtx.currentTime + delay);
+    g.gain.exponentialRampToValueAtTime(.001, audioCtx.currentTime + delay + dur);
+    o.connect(g); g.connect(audioCtx.destination);
+    o.start(audioCtx.currentTime + delay); o.stop(audioCtx.currentTime + delay + dur);
+  } catch(e){}
+}
+const sndOk   = () => { tone(660,.15,0); tone(880,.25,.12); };
+const sndBad  = () => { tone(220,.3,0,'sawtooth'); };
+const sndWin  = () => { [523,659,784,1047].forEach((f,i)=>tone(f,.3,i*.15)); };
+$('mute').onclick = () => { muted = !muted; $('mute').textContent = muted ? '🔇' : '🔊'; };
+
+/* ============ FLUJO ============ */
+function startGame(){
+  game = { qs: buildRound(), idx:0, score:0, streak:0, correct:0 };
+  $('start').classList.add('hidden'); $('end').classList.add('hidden'); $('game').classList.remove('hidden');
+  showQuestion();
+}
+
+function showQuestion(){
+  const q = game.qs[game.idx];
+  selectedLeft = null; matchErrors = 0;
+  $('feedback').className = 'hidden'; $('feedback').innerHTML = '';
+  $('btnNext').classList.add('hidden');
+  $('counter').textContent = (game.idx+1) + '/' + TOTAL;
+  $('trackbar').style.width = (game.idx / TOTAL * 100) + '%';
+  $('score').textContent = game.score;
+  $('streak').textContent = '🔥 x' + game.streak;
+  $('question').textContent = q.q;
+  const box = $('answers'); box.innerHTML = '';
+
+  if (q.t === 'mc') {
+    q.opts.forEach((o,i) => {
+      const b = document.createElement('button');
+      b.className = 'btn opt';
+      b.innerHTML = '<span class="letra">' + 'ABCD'[i] + '</span>' + o;
+      b.onclick = () => answerSimple(q, i === q.a, b);
+      box.appendChild(b);
+    });
+  } else if (q.t === 'tf') {
+    [['✅ Verdadero', true], ['❌ Falso', false]].forEach(([label,val]) => {
+      const b = document.createElement('button');
+      b.className = 'btn ' + (val ? 'green' : 'orange');
+      b.textContent = label;
+      b.onclick = () => answerSimple(q, val === q.a, b);
+      box.appendChild(b);
+    });
+  } else if (q.t === 'intruso') {
+    const p = document.createElement('p');
+    p.style.marginBottom = '10px'; p.style.fontWeight = 'bold';
+    p.textContent = '👉 Toca el intruso:';
+    box.appendChild(p);
+    q.items.forEach(it => {
+      const b = document.createElement('button');
+      b.className = 'btn opt';
+      b.innerHTML = '<span class="letra">🔍</span>' + it;
+      b.onclick = () => answerSimple(q, it === q.items[q.a], b);
+      box.appendChild(b);
+    });
+  } else if (q.t === 'order') {
+    renderOrder(q, box);
+  } else if (q.t === 'match') {
+    renderMatch(q, box);
+  }
+}
+
+function answerSimple(q, isCorrect, btn){
+  if (isCorrect) {
+    btn.classList.add('correct');
+    const pts = PUNTOS + BONUS * game.streak;
+    game.streak++; game.correct++; game.score += pts;
+    sndOk();
+    showFeedback(true, '¡Genial! +' + pts + ' puntos', q.ex);
+    lockOptions(btn);
+    setTimeout(next, 1400);
+  } else {
+    btn.classList.add('wrong');
+    game.streak = 0;
+    sndBad();
+    showFeedback(false, '¡Casi! La respuesta correcta es:', correctText(q) + '. ' + q.ex);
+    lockOptions(btn);
+    $('btnNext').classList.remove('hidden');
+  }
+}
+
+function lockOptions(wrongBtn){
+  document.querySelectorAll('#answers .btn').forEach(b => {
+    if (b !== wrongBtn || wrongBtn.classList.contains('correct')) b.classList.add('dim');
+  });
+}
+
+function correctText(q){
+  if (q.t === 'mc') return q.opts[q.a];
+  if (q.t === 'tf') return q.a ? 'VERDADERO ✅' : 'FALSO ❌';
+  if (q.t === 'intruso') return q.items[q.a];
+  return '';
+}
+
+function showFeedback(ok, title, text){
+  const f = $('feedback');
+  f.className = ok ? 'ok' : 'bad';
+  f.innerHTML = '<div class="title ' + (ok ? 'ok' : 'bad') + '">' + (ok ? '🎉 ' : '💡 ') + title + '</div>' +
+                '<div>' + text + '</div>';
+  $('streak').textContent = '🔥 x' + game.streak;
+  $('score').textContent = game.score;
+}
+
+/* ---- Ordenar ---- */
+function renderOrder(q, box){
+  const zone = document.createElement('div'); zone.className = 'chipzone';
+  const chips = document.createElement('div'); chips.className = 'chips';
+  const picked = [];
+  const reset = document.createElement('button');
+  reset.className = 'btn orange'; reset.textContent = '↩️ Empezar de nuevo';
+  reset.onclick = () => showQuestion();
+
+  shuffle(q.items.map((t,i)=>({t,i}))).forEach(o => {
+    const c = document.createElement('div');
+    c.className = 'chip'; c.textContent = o.t;
+    c.onclick = () => {
+      if (c.classList.contains('placed')) return;
+      c.classList.add('placed');
+      picked.push(o.t);
+      const tag = document.createElement('div');
+      tag.className = 'chip';
+      tag.textContent = picked.length + '. ' + o.t;
+      zone.appendChild(tag);
+      if (picked.length === q.items.length) {
+        const ok = picked.every((t,i) => t === q.items[i]);
+        if (ok) {
+          game.streak++; game.correct++; game.score += PUNTOS + BONUS * (game.streak - 1);
+          sndOk(); showFeedback(true, '¡Perfecto! +' + (PUNTOS + BONUS * (game.streak - 1)) + ' puntos', q.ex);
+          setTimeout(next, 1400);
+        } else {
+          game.streak = 0; sndBad();
+          showFeedback(false, 'El orden correcto es:', q.items.join(' → ') + '. ' + q.ex);
+          $('btnNext').classList.remove('hidden');
+          chips.querySelectorAll('.chip').forEach(ch => ch.style.pointerEvents = 'none');
+          zone.querySelectorAll('.chip').forEach(ch => { ch.style.background = '#ffcdd2'; ch.style.borderColor = '#e57373'; });
+        }
+      }
+    };
+    chips.appendChild(c);
+  });
+  box.appendChild(zone); box.appendChild(chips); box.appendChild(reset);
+}
+
+/* ---- Emparejar ---- */
+function renderMatch(q, box){
+  const wrap = document.createElement('div'); wrap.className = 'matchwrap';
+  const left = document.createElement('div'); left.className = 'mcol';
+  const right = document.createElement('div'); right.className = 'mcol';
+  const rights = shuffle(q.pairs.map((p,i)=>({t:p[1],i})));
+  let matched = 0;
+
+  q.pairs.forEach((p,i) => {
+    const t = document.createElement('div'); t.className = 'mtile'; t.textContent = p[0];
+    t.onclick = () => {
+      if (t.classList.contains('done')) return;
+      document.querySelectorAll('.mtile.sel').forEach(x => x.classList.remove('sel'));
+      t.classList.add('sel'); selectedLeft = {t, i};
+    };
+    left.appendChild(t);
+  });
+  rights.forEach(o => {
+    const t = document.createElement('div'); t.className = 'mtile'; t.textContent = o.t;
+    t.onclick = () => {
+      if (t.classList.contains('done') || !selectedLeft) return;
+      if (o.i === selectedLeft.i) {
+        t.classList.add('done'); selectedLeft.t.classList.remove('sel'); selectedLeft.t.classList.add('done');
+        selectedLeft = null; matched++; tone(700 + matched * 80, .12, 0);
+        if (matched === q.pairs.length) {
+          const perfect = matchErrors === 0;
+          if (perfect) { game.streak++; game.correct++; }
+          else game.streak = 0;
+          const pts = perfect ? PUNTOS + BONUS * (game.streak - 1) : 50;
+          game.score += pts;
+          if (perfect) { sndOk(); showFeedback(true, '¡Todo emparejado! +' + pts + ' puntos', q.ex); }
+          else { showFeedback(true, '¡Completado! +' + pts + ' puntos (hubo ' + matchErrors + ' fallos)', q.ex); }
+          setTimeout(next, 1600);
+        }
+      } else {
+        matchErrors++;
+        game.streak = 0; sndBad();
+        t.classList.add('shake'); selectedLeft.t.classList.add('shake');
+        setTimeout(() => { t.classList.remove('shake'); if (selectedLeft) selectedLeft.t.classList.remove('shake'); }, 500);
+        $('streak').textContent = '🔥 x0';
+      }
+    };
+    right.appendChild(t);
+  });
+  wrap.appendChild(left); wrap.appendChild(right);
+  const hint = document.createElement('p');
+  hint.className = 'mini'; hint.textContent = '👆 Toca una tarjeta de cada columna para unir las parejas.';
+  box.appendChild(wrap); box.appendChild(hint);
+}
+
+function next(){
+  game.idx++;
+  if (game.idx >= TOTAL) endGame(); else showQuestion();
+}
+
+function endGame(){
+  $('game').classList.add('hidden'); $('end').classList.remove('hidden');
+  const pct = Math.round(game.correct / TOTAL * 100);
+  const medal = pct >= 90 ? ['🏆','¡EXPLORADOR LEGENDARIO!'] : pct >= 70 ? ['🥈','¡Gran explorador!'] : ['🥉','¡Buen intento, explorador!'];
+  $('medal').textContent = medal[0];
+  $('endTitle').textContent = medal[1];
+  $('endScore').textContent = game.score + ' puntos';
+  $('endDetail').innerHTML = 'Aciertos: <b>' + game.correct + ' de ' + TOTAL + '</b> (' + pct + '%)<br>' +
+    'Mejor puntuación: <b>' + best(game.score) + '</b>';
+  if (pct >= 70) sndWin();
+  $('trackbar').style.width = '100%';
+}
+
+function best(score){
+  const prev = parseInt(localStorage.getItem('paisaje_best') || '0', 10);
+  if (score > prev) { try { localStorage.setItem('paisaje_best', String(score)); } catch(e){} return score + ' 🎉'; }
+  return prev + '';
+}
+
+$('btnStart').onclick = startGame;
+$('btnAgain').onclick = startGame;
+$('btnNext').onclick = next;
+(function(){ const b = parseInt(localStorage.getItem('paisaje_best') || '0', 10); $('best').textContent = b ? 'Tu mejor puntuación: ' + b + ' puntos 🏅' : ''; })();
+</script>
+</body>
+</html>
